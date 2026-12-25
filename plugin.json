@@ -8,7 +8,7 @@
   },
   "homepage": "https://github.com/carrylxc/corelkit-geoplot",
   "repository": "https://github.com/carrylxc/corelkit-geoplot",
-  "description": "Publication-grade geochemistry plotting toolkit for CorelDRAW + CorelKit: supports both zero-click Direct Native COM plotting (binary, ternary, REE, trace spider + built-in CorelKit basemaps) and two-phase Way-A CorelKit draft refinement with exact palette, 8200/8201 equilateral diamonds, Arial + native sub/superscripts, multi-panel layout, and coordinate auditing.",
+  "description": "Publication-grade geochemistry plotting toolkit for CorelDRAW + CorelKit: supports both zero-click Direct Native COM plotting (binary, ternary, REE, trace spider + built-in CorelKit basemaps) and two-phase CorelKit draft refinement with exact palette, 8200/8201 equilateral diamonds, Arial + native sub/superscripts, multi-panel layout, and coordinate auditing.",
   "suggestedPrompts": [
     "直接用这份地球化学 Excel 和配色方案 .cdr 一键出图（二元图 + 稀土配分图 + 微量蛛网图拼板）",
     "帮我搜索 CorelKit 内置的火山岩/花岗岩判别底图，并直接把我的数据投上去导出可编辑 .cdr",

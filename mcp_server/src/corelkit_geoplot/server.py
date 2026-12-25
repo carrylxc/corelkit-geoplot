@@ -1,4 +1,4 @@
-"""FastMCP stdio server for CorelKit GeoPlot (Way-A CSV prep + isolated CorelDRAW COM post-processing)."""
+"""FastMCP stdio server for CorelKit GeoPlot (Direct Native COM plotting & draft post-processing)."""
 from __future__ import annotations
 
 import asyncio
@@ -31,7 +31,7 @@ server = _MCPServer(
     instructions=(
         "CorelKit GeoPlot 支持两种模式："
         "(1) 一键直出模式 (geoplot_direct_plot)：零人工点草图，直接从 Excel/CSV 在隔离后台 CorelDRAW COM 中生成 CorelKit 规格图框/内置底图、原生矢量点/折线、8200/8201 等边菱形、Arial+原生上下标、多子图拼板、图例并导出 .cdr/.pdf/.png；"
-        "(2) 两阶段草图模式 (Way-A)：geoplot_prepare_csv 生成 ANSI/CRLF CSV 给用户用 CorelKit 投草图，再由 geoplot_postprocess 后台精修。"
+        "(2) 两阶段草图精修模式：geoplot_prepare_csv 生成 ANSI/CRLF CSV 给用户用 CorelKit 投草图，再由 geoplot_postprocess 后台精修。"
         "绝不修改用户原始数据表、原始草图 .cdr、CorelKit 底图或 Settings.txt。"
     ),
 )

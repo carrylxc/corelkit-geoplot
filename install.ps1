@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-    One-click installer for CorelKit GeoPlot (Way-A) Antigravity Plugin on Windows.
+    One-click installer for CorelKit GeoPlot Antigravity Plugin on Windows.
 .DESCRIPTION
     Copies the plugin into %USERPROFILE%\.gemini\config\plugins\corelkit-geoplot
     and pre-syncs the uv Python environment for the MCP server.
@@ -13,7 +13,7 @@ param(
 $ErrorActionPreference = "Stop"
 $SourceDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 
-Write-Host "=== CorelKit GeoPlot (Way-A) Plugin Installer ===" -ForegroundColor Cyan
+Write-Host "=== CorelKit GeoPlot Plugin Installer ===" -ForegroundColor Cyan
 Write-Host "Source: $SourceDir"
 Write-Host "Target: $TargetDir"
 

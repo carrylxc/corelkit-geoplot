@@ -11,7 +11,7 @@
 
 ![CorelKit GeoPlot 2×2 混合直出效果示例（合成测试数据）](assets/demo_2x2.png)
 
-### 模式 B：两阶段草图模式（Way-A — `geoplot_prepare_csv` + `geoplot_postprocess`）
+### 模式 B：两阶段草图精修模式（`geoplot_prepare_csv` + `geoplot_postprocess`）
 适合需要使用 CorelKit 特有交互宏或已有 CorelKit 草图 `.cdr` 的场景：
 1. **Phase 1**：生成 CorelKit 严格要求的 **ANSI (GB18030) + CRLF CSV**、《投图清单》和 `manifest.json`。
 2. **人工投草图**：用户在 CorelDRAW 中运行原生 CorelKit 宏投出草图并保存 `.cdr`。
@@ -50,7 +50,7 @@ cd corelkit-geoplot
 2. 在 `mcp_server/` 内执行 `uv sync` 预构建依赖环境
 3. 校验本机 CorelDRAW 与 CorelKit 配置
 
-完成后，在 Antigravity 的 **Customizations → Plugins** 中即可看到 **CorelKit GeoPlot (Way-A)**。
+完成后，在 Antigravity 的 **Customizations → Plugins** 中即可看到 **CorelKit GeoPlot**。
 
 ### 方式 2：接入 Claude Code / Cursor / Codex 等其他 MCP 客户端
 
@@ -86,6 +86,6 @@ cd corelkit-geoplot
 | `geoplot_inspect_table` | 数据 | 预览 Excel/CSV 工作表、自动识别表头与数值列统计 |
 | `geoplot_extract_palette` | 数据 | 从配色方案 `.cdr` 自动提取每组填色、描边、线宽和图例文字 |
 | `geoplot_direct_plot` | **一键直出** | **零手动草图**：直接从 Excel/CSV 或多份 `manifest` 原生绘制图框/内置底图、矢量点/折线、拼板与图例，输出 `.cdr/.pdf/.png` |
-| `geoplot_prepare_csv` | Way-A Phase 1 | 一键生成二元图/三元图/稀土配分图/微量蛛网图 CorelKit ANSI/CRLF CSV + 清单 |
-| `geoplot_inspect_draft` | Way-A Phase 2 | 只读巡检用户 CorelKit 草图 `.cdr` 中的图框、点数与刻度 |
-| `geoplot_postprocess` | Way-A Phase 2 | 后台隔离 COM 精修用户草图 `.cdr`、拼板、图例、校验与导出 |
+| `geoplot_prepare_csv` | 草图精修 Phase 1 | 一键生成二元图/三元图/稀土配分图/微量蛛网图 CorelKit ANSI/CRLF CSV + 清单 |
+| `geoplot_inspect_draft` | 草图精修 Phase 2 | 只读巡检用户 CorelKit 草图 `.cdr` 中的图框、点数与刻度 |
+| `geoplot_postprocess` | 草图精修 Phase 2 | 后台隔离 COM 精修用户草图 `.cdr`、拼板、图例、校验与导出 |

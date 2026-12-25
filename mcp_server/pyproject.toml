@@ -1,7 +1,7 @@
 [project]
 name = "corelkit-geoplot"
 version = "1.1.0"
-description = "Way-A Geochemistry CorelKit CSV generator + isolated CorelDRAW COM post-processor MCP server"
+description = "Geochemistry CorelKit plotting & isolated CorelDRAW COM rendering MCP server"
 requires-python = ">=3.10"
 dependencies = [
     "mcp>=1.2.0",

@@ -1,4 +1,4 @@
-"""Zero-Click Direct Native CorelDRAW COM Renderer (Way-B / Direct Mode).
+"""Zero-Click Direct Native CorelDRAW COM Renderer.
 
 Draws publication-ready CorelKit-spec geochemical plots directly inside an isolated
 background CorelDRAW session with ZERO manual clicking in CorelKit:
