@@ -5,8 +5,11 @@
 ### 模式 A：一键直出原生模式（`geoplot_direct_plot` — 推荐，零手动草图）
 用户只需提供 **Excel/CSV 地球化学数据**（及可选的配色方案 `.cdr`），无需打开 CorelDRAW 手动点 CorelKit 菜单，直接在隔离后台 CorelDRAW COM 中一步生成出版级可编辑 `.cdr`、矢量 `.pdf` 与 600 DPI `.png`：
 - 支持 **二元散点图**（线性/对数轴）、**三元三角图**、**稀土元素配分图**、**微量元素蛛网图**，以及**多图种混合拼板**；
+- **严格遵循 CorelKit 原生几何规格**：二元图、稀土配分图、微量元素蛛网图统一为 `7:5`（默认 `7.0 × 5.0 cm`，自动读取本机 `Settings.txt`）；三元图与 CorelKit 官方底图一致，采用**高 `5.0 cm`、底边 `5.7735 cm`** 等边三角形与**每 10% 双向内折 V 形刻度**；
 - 支持直接只读挂载本机 `CorelKitData` 自带的上百张官方二元/三元判别底图 `.cdr`（自动读取配套 `.txt` 坐标范围与对数轴标记）；
-- 全部采用 **CorelDRAW 原生矢量对象**（不走 SVG 导入、零变形），并保留 `样号,x,y` 对象命名。
+- **底层与 CorelKit 完全同源**：直接调用 CorelDRAW 原生 COM 矢量接口（`CreateRectangle2` / `CreateEllipse2` / `CreateCurve`），**不经过 Matplotlib、也不导入 SVG**；实测与 CorelKit 原生投点最大坐标差 `< 0.00001 cm`，并保留 `样号,x,y` 对象命名与分层结构（`Axes` / `Boundaries` / `Samples` / `Legend`）。
+
+![CorelKit GeoPlot 2×2 混合直出效果示例（合成测试数据）](assets/demo_2x2.png)
 
 ### 模式 B：两阶段草图模式（Way-A — `geoplot_prepare_csv` + `geoplot_postprocess`）
 适合需要使用 CorelKit 特有交互宏或已有 CorelKit 草图 `.cdr` 的场景：
@@ -17,7 +20,7 @@
 ### 共同核心特性
 - 隔离无输入桌面 + Job Object 后台运行，不干扰前台、防卡死、自动清理 `%LOCALAPPDATA%\Temp\<pid>-crl-*` 临时目录；
 - **扩展等边菱形符号码 `8200`（空心）/ `8201`（实心）**：支持在 Excel 符号列（`symbol_col`）或配置中直接填数字 `8200`/`8201`，Phase 1 自动转译为 CorelKit 原生 `100` 保证兼容，精修/直出绕精确中心旋转 45°；`6900` 平顶六边形严格保持 `1 : 0.866` 比例；
-- 全英文/数字强制 **Arial**，化学式与对数幂次使用 **CorelDRAW 原生属性栏上下标**（`TextRange.Position = 1/2`）；
+- 全英文/数字强制 **Arial**，化学式与对数幂次（如 `SiO₂`、`10⁰–10³`、`10⁻¹`、`Eu/Eu*`、`⁸⁷Sr/⁸⁶Sr`）全部通过 CorelDRAW 原生字符样式（`ObjectStyle` / `TextRange.Position = 1/2`）写入**原生属性栏上下标**，非手动缩字号偏移；
 - 角部刻度防叠字、判别线/阈值线叠加、多子图拼板、统一矢量图例与逐点坐标误差校验报告（`*_audit.csv`）。
 
 ---

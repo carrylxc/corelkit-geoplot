@@ -12,6 +12,7 @@ outputs/
 *.cdr
 *.pdf
 *.png
+!assets/*.png
 *.log
 .DS_Store
 Thumbs.db

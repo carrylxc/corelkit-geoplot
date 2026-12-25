@@ -7,7 +7,7 @@ description: Two-phase geochemistry plotting workflow for CorelDRAW + CorelKit (
 
 本 Skill 封装了一套经过实战验证的**地质/地球化学 CorelDRAW + CorelKit 制图标准流程**，支持两种模式：
 
-- **默认推荐：一键直出原生模式（`geoplot_direct_plot`）** — 零手动草图！读取 Excel/CSV 与配色模板 `.cdr` 后，直接在隔离后台 CorelDRAW COM 中原生绘制 CorelKit 规格图框（或只读挂载本机 `CorelKitData` 官方内置二元/三元底图 `.cdr`）、原生矢量点与折线（含 `8200`/`8201` 等边菱形、`6900` 平顶六边形）、Arial 字体与原生属性栏上下标（`TextRange.Position = 1/2`）、多子图拼板（支持二元+三元+稀土+微量混合拼板）、统一图例与逐点坐标校验，直接导出 `.cdr`/`.pdf`/600 DPI `.png`。
+- **默认推荐：一键直出原生模式（`geoplot_direct_plot`）** — 零手动草图！读取 Excel/CSV 与配色模板 `.cdr` 后，直接在隔离后台 CorelDRAW COM 中原生绘制 CorelKit 规格图框（二元/稀土/微量均为 `7:5` 默认 `7.0 × 5.0 cm`，三元图为高 `5.0 cm` + 每 10% 双向内折 V 形刻度；也可只读挂载本机 `CorelKitData` 官方内置二元/三元底图 `.cdr`）、原生矢量点与折线（含 `8200`/`8201` 等边菱形、`6900` 平顶六边形）、Arial 字体与原生属性栏上下标（经 `ObjectStyle` 写入原生 `Position = 1/2`，兼容 CorelDRAW 2022 上标）、多子图拼板（支持二元+三元+稀土+微量混合拼板）、统一图例与逐点坐标校验，直接导出 `.cdr`/`.pdf`/600 DPI `.png`。
 - **备选：两阶段草图模式（Way-A：`geoplot_prepare_csv` → 用户手投草图 → `geoplot_postprocess`）** — 当用户明确想先用 CorelKit 原生宏手投草图，或已经投好了草图 `.cdr` 需要精修时使用。
 
 ---
