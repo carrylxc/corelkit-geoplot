@@ -301,9 +301,14 @@ def _draw_spider_frame(doc, layer, app, tx: float, ty: float, fw: float, fh: flo
     elems: list[str] = list(ps.get("elements", []))
     n_el = len(elems)
     if n_el >= 1:
-        pad = 0.25 if n_el > 1 else fw / 2.0
+        pad = 0.22 if n_el > 1 else fw / 2.0
         usable_w = max(0.5, fw - 2.0 * pad)
-        el_font = 7.5 if n_el <= 16 else 6.2
+        if n_el <= 16:
+            el_font = 7.5
+        elif n_el <= 22:
+            el_font = 6.0
+        else:
+            el_font = 5.4
         for idx, el in enumerate(elems):
             px = tx + pad + (usable_w * idx / max(1, n_el - 1)) if n_el > 1 else tx + fw / 2.0
             _draw_line(doc, layer, app, px, ty, px, ty + 0.10, width_cm=0.016)
@@ -326,7 +331,7 @@ def _draw_spider_frame(doc, layer, app, tx: float, ty: float, fw: float, fh: flo
 
 
 def _draw_ternary_frame(doc, layer, app, tx: float, ty: float, fw: float, fh: float, ps: dict[str, Any]) -> None:
-    """Draw exact equilateral ternary triangle frame + inward 20% edge ticks + optional light grid."""
+    """Draw CorelKit-spec equilateral ternary triangle (height=5cm, base=5.7735cm) with 10% inward V-prong ticks."""
     v_left = (tx, ty)
     v_right = (tx + fw, ty)
     v_top = (tx + fw / 2.0, ty + fh)
@@ -343,19 +348,48 @@ def _draw_ternary_frame(doc, layer, app, tx: float, ty: float, fw: float, fh: fl
     sh.Name = "ternary_frame"
 
     show_grid = bool(ps.get("show_grid", False))
-    tick_len = 0.12
-    for frac in (0.2, 0.4, 0.6, 0.8):
-        # Bottom edge (left -> right): constant right = frac, top = 0
-        bx, by = tx + fw * frac, ty
-        _draw_line(doc, layer, app, bx, by, bx - tick_len * 0.5, by + tick_len * math.sqrt(3) / 2, width_cm=0.015)
-        # Left edge (left -> top): constant top = frac, right = 0
-        lx, ly = tx + fw * 0.5 * frac, ty + fh * frac
-        _draw_line(doc, layer, app, lx, ly, lx + tick_len, ly, width_cm=0.015)
-        # Right edge (right -> top): constant top = frac, left = 0
-        rx, ry = tx + fw * (1.0 - 0.5 * frac), ty + fh * frac
-        _draw_line(doc, layer, app, rx, ry, rx - tick_len * 0.5, ry - tick_len * math.sqrt(3) / 2, width_cm=0.015)
+    tick_len = float(ps.get("ternary_tick_cm", 0.085))
+    s3_2 = math.sqrt(3.0) / 2.0
 
-        if show_grid:
+    # CorelKit native style: 9 tick marks per side (every 10%), each as an inward double-prong V
+    # aligned parallel to the other two triangle edges.
+    for k in range(1, 10):
+        frac = k / 10.0
+
+        # Bottom edge (left -> right): inward prongs at +60 deg (+0.5, +s3_2) and +120 deg (-0.5, +s3_2)
+        bx, by = tx + fw * frac, ty
+        c_b = doc.CreateCurve()
+        sp_b = c_b.CreateSubPath(bx - 0.5 * tick_len, by + s3_2 * tick_len)
+        sp_b.AppendLineSegment(bx, by)
+        sp_b.AppendLineSegment(bx + 0.5 * tick_len, by + s3_2 * tick_len)
+        sh_b = layer.CreateCurve(c_b)
+        sh_b.Fill.ApplyNoFill()
+        sh_b.Outline.Width = 0.015
+        sh_b.Outline.Color.CopyAssign(_rgb(app, "#231916"))
+
+        # Left edge (left -> top): inward prongs at 0 deg (+1, 0) and -60 deg (+0.5, -s3_2)
+        lx, ly = tx + fw * 0.5 * frac, ty + fh * frac
+        c_l = doc.CreateCurve()
+        sp_l = c_l.CreateSubPath(lx + tick_len, ly)
+        sp_l.AppendLineSegment(lx, ly)
+        sp_l.AppendLineSegment(lx + 0.5 * tick_len, ly - s3_2 * tick_len)
+        sh_l = layer.CreateCurve(c_l)
+        sh_l.Fill.ApplyNoFill()
+        sh_l.Outline.Width = 0.015
+        sh_l.Outline.Color.CopyAssign(_rgb(app, "#231916"))
+
+        # Right edge (right -> top): inward prongs at 180 deg (-1, 0) and -120 deg (-0.5, -s3_2)
+        rx, ry = tx + fw * (1.0 - 0.5 * frac), ty + fh * frac
+        c_r = doc.CreateCurve()
+        sp_r = c_r.CreateSubPath(rx - tick_len, ry)
+        sp_r.AppendLineSegment(rx, ry)
+        sp_r.AppendLineSegment(rx - 0.5 * tick_len, ry - s3_2 * tick_len)
+        sh_r = layer.CreateCurve(c_r)
+        sh_r.Fill.ApplyNoFill()
+        sh_r.Outline.Width = 0.015
+        sh_r.Outline.Color.CopyAssign(_rgb(app, "#231916"))
+
+        if show_grid and k % 2 == 0:
             _draw_line(doc, layer, app, lx, ly, rx, ry, color="#CCCCCC", width_cm=0.010)
             p1x, p1y = tx + fw * frac, ty
             p2x, p2y = tx + fw * (0.5 + 0.5 * frac), ty + fh * (1.0 - frac)
@@ -457,17 +491,15 @@ def _op_direct_plot(app, payload: dict[str, Any]) -> dict[str, Any]:
                     p[k] = bm[k]
             p["_basemap_cdr"] = bm.get("cdr_path")
 
-    # Compute per-panel frame dimensions
+    # Compute per-panel frame dimensions matching CorelKit native specs:
+    # - Binary / REE / Trace: exact 7:5 (default 7.0 x 5.0 cm from Settings.txt)
+    # - Ternary: CorelKit equilateral triangle with exact height = 5.0 cm (base = 5.0 / (sqrt(3)/2) = 5.7735 cm)
     panel_dims: list[tuple[float, float]] = []
     for p in panels:
         ptype = p["plot_type"]
         if ptype == "ternary":
-            fw = float(p.get("frame_width_cm") or min(default_fw, 6.6))
-            fh = fw * math.sqrt(3.0) / 2.0
-        elif ptype == "trace":
-            n_el = len(p.get("elements", []))
-            fw = float(p.get("frame_width_cm") or (max(default_fw, 8.8) if n_el > 18 else default_fw))
             fh = float(p.get("frame_height_cm") or default_fh)
+            fw = float(p.get("frame_width_cm") or (fh / (math.sqrt(3.0) / 2.0)))
         else:
             fw = float(p.get("frame_width_cm") or default_fw)
             fh = float(p.get("frame_height_cm") or default_fh)
@@ -520,7 +552,8 @@ def _op_direct_plot(app, payload: dict[str, Any]) -> dict[str, Any]:
                 ptype = ps["plot_type"]
                 r_idx = p_idx // cols
                 c_idx = p_idx % cols
-                tx = margin_left + c_idx * (max_fw + gap_x)
+                # Center narrower panels (e.g. 5.7735 cm ternary) horizontally inside the column cell
+                tx = margin_left + c_idx * (max_fw + gap_x) + (max_fw - fw) / 2.0
                 ty = page_h - margin_top - (r_idx + 1) * max_fh - r_idx * gap_y
 
                 # 1. Draw frame or import CorelKit built-in basemap .cdr
@@ -629,7 +662,7 @@ def _op_direct_plot(app, payload: dict[str, Any]) -> dict[str, Any]:
                 elif ptype in ("ree", "trace"):
                     elems = list(ps.get("elements", []))
                     n_el = len(elems)
-                    pad = 0.25 if n_el > 1 else fw / 2.0
+                    pad = 0.22 if n_el > 1 else fw / 2.0
                     usable_w = max(0.5, fw - 2.0 * pad)
                     ymin, ymax = float(ps["ymin"]), float(ps["ymax"])
                     lmin, lmax = math.log10(ymin), math.log10(ymax)
