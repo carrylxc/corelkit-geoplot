@@ -19,8 +19,10 @@ from corelkit_geoplot.data_io import inspect_table
 from corelkit_geoplot.discovery import discover_coreldraw
 from corelkit_geoplot.server import (
     geoplot_check_env,
+    geoplot_direct_plot,
     geoplot_extract_palette,
     geoplot_inspect_draft,
+    geoplot_list_basemaps,
     geoplot_list_standards,
     geoplot_postprocess,
     server,
@@ -73,11 +75,13 @@ def test_mcp_tool_registration() -> None:
     expected = {
         "geoplot_check_env",
         "geoplot_list_standards",
+        "geoplot_list_basemaps",
         "geoplot_inspect_table",
         "geoplot_extract_palette",
         "geoplot_prepare_csv",
         "geoplot_inspect_draft",
         "geoplot_postprocess",
+        "geoplot_direct_plot",
     }
     assert expected.issubset(set(tools)), f"Missing tools: {expected - set(tools)}"
     stds = geoplot_list_standards()
@@ -87,7 +91,7 @@ def test_mcp_tool_registration() -> None:
     print(f"[PASS] MCP tools registered ({len(tools)} tools)")
 
 
-def test_phase1_all_four_types(tmp_root: Path) -> None:
+def test_phase1_all_four_types(tmp_root: Path) -> list[str]:
     xlsx = tmp_root / "synthetic_geochem.xlsx"
     _create_synthetic_geochem_xlsx(xlsx)
 
@@ -160,21 +164,52 @@ def test_phase1_all_four_types(tmp_root: Path) -> None:
     assert b"\r\n" in tr_csv and first_hdr.startswith("编号,样号,Rb,Ba,") and first_hdr.endswith(",符号")
     assert res_tr["sample_count"] == 4
     print("[PASS] Trace spider CSV: 4 samples, K/P/Ti auto-converted")
+    return [
+        res_bin["manifest_path"],
+        res_tri["manifest_path"],
+        res_ree["manifest_path"],
+        res_tr["manifest_path"],
+    ]
 
 
-async def test_optional_com(tmp_root: Path) -> None:
+async def test_optional_com(tmp_root: Path, manifest_paths: list[str]) -> None:
     env = discover_coreldraw()
     if not env.get("selected"):
         print("[SKIP] CorelDRAW not installed on this machine; skipping live COM tests.")
         return
 
+    bms = geoplot_list_basemaps(limit=5)
+    assert isinstance(bms["scatter"], list) and isinstance(bms["triangular"], list)
+    print(f"[PASS] list_basemaps: {bms['scatter_total']} scatter, {bms['triangular_total']} triangular")
+
     if os.environ.get("GEOPLOT_RUN_COM_TESTS") != "1":
-        print(f"[INFO] CorelDRAW detected ({env['selected']['prog_id']}); set GEOPLOT_RUN_COM_TESTS=1 to run live COM probe.")
+        print(f"[INFO] CorelDRAW detected ({env['selected']['prog_id']}); set GEOPLOT_RUN_COM_TESTS=1 to run live COM tests.")
         return
 
     probe = await geoplot_check_env(probe_com=True)
     assert probe["com_probe"]["connected"] is True
     print(f"[PASS] isolated COM probe: CorelDRAW {probe['com_probe']['version']}")
+
+    # Trim binary manifest to FigA only so we render a crisp 2x2 mixed plate: Binary + Ternary + REE + Trace
+    bin_mf = json.loads(Path(manifest_paths[0]).read_text(encoding="utf-8"))
+    bin_mf["panels"] = [bin_mf["panels"][0]]
+    bin_single = tmp_root / "bin_single_manifest.json"
+    bin_single.write_text(json.dumps(bin_mf, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    direct_out = Path(os.environ.get("GEOPLOT_DIRECT_TEST_DIR") or (tmp_root / "direct_2x2"))
+    res_direct = await geoplot_direct_plot(
+        manifest_paths=[str(bin_single), manifest_paths[1], manifest_paths[2], manifest_paths[3]],
+        output_dir=str(direct_out),
+        output_name="Direct_Mixed_2x2",
+        layout={"cols": 2, "rows": 2},
+        overlays={"FigA": [{"kind": "hline", "y": 20.0, "dashed": True}, {"kind": "text", "x": 4, "y": 24, "text": "Adakitic (Sr/Y > 20)"}]},
+        png_dpi=200,
+    )
+    assert Path(res_direct["cdr_path"]).is_file()
+    assert Path(res_direct["pdf_path"]).is_file()
+    assert Path(res_direct["png_path"]).is_file()
+    assert len(res_direct["panels"]) == 4
+    print(f"[PASS] direct_plot 2x2 mixed plate: {res_direct['png_path']} ({len(res_direct['panels'])} panels)")
 
     pal_cdr = os.environ.get("GEOPLOT_TEST_PALETTE_CDR")
     if pal_cdr and Path(pal_cdr).is_file():
@@ -204,8 +239,8 @@ def main() -> None:
     test_mcp_tool_registration()
     with tempfile.TemporaryDirectory(prefix="gp-verify-") as tmp:
         tmp_root = Path(tmp)
-        test_phase1_all_four_types(tmp_root)
-        asyncio.run(test_optional_com(tmp_root))
+        mfs = test_phase1_all_four_types(tmp_root)
+        asyncio.run(test_optional_com(tmp_root, mfs))
     print("\nALL TESTS PASSED!")
 
 

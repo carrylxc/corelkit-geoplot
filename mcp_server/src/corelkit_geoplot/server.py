@@ -14,7 +14,7 @@ from mcp.types import ToolAnnotations
 
 from .csv_generator import prepare_binary_csvs, prepare_spider_csv, prepare_ternary_csvs
 from .data_io import inspect_table
-from .discovery import discover_coreldraw
+from .discovery import discover_coreldraw, list_corelkit_basemaps, resolve_corelkit_basemap
 from .isolation import run_isolated_worker
 from .standards import (
     CORELKIT_SYMBOL_CATALOG,
@@ -29,10 +29,10 @@ from .standards import (
 server = _MCPServer(
     "corelkit_geoplot",
     instructions=(
-        "CorelKit GeoPlot（Way-A 混合工作流）："
-        "Phase 1 为用户生成 CorelKit 原生兼容的二元图/三元图/稀土配分图/微量蛛网图 ANSI/CRLF CSV 和投图清单；"
-        "用户用 CorelKit 投出原生草图 .cdr 后，Phase 2 在隔离无输入桌面中后台调用 CorelDRAW COM 完成校验、配色/旋转45°菱形矫正、Arial 与原生上下标排版、底图叠加、拼板、图例与 CDR/PDF/PNG 导出。"
-        "绝不修改用户原始数据表、原始草图 .cdr 或 CorelKit Settings.txt。"
+        "CorelKit GeoPlot 支持两种模式："
+        "(1) 一键直出模式 (geoplot_direct_plot)：零人工点草图，直接从 Excel/CSV 在隔离后台 CorelDRAW COM 中生成 CorelKit 规格图框/内置底图、原生矢量点/折线、8200/8201 等边菱形、Arial+原生上下标、多子图拼板、图例并导出 .cdr/.pdf/.png；"
+        "(2) 两阶段草图模式 (Way-A)：geoplot_prepare_csv 生成 ANSI/CRLF CSV 给用户用 CorelKit 投草图，再由 geoplot_postprocess 后台精修。"
+        "绝不修改用户原始数据表、原始草图 .cdr、CorelKit 底图或 Settings.txt。"
     ),
 )
 _COM_LOCK = asyncio.Lock()
@@ -241,6 +241,147 @@ async def geoplot_postprocess(
             cfg,
             timeout_sec,
         )
+
+
+@server.tool(annotations=ToolAnnotations(readOnlyHint=True, openWorldHint=False))
+def geoplot_list_basemaps(
+    query: str | None = None,
+    plot_type: Literal["all", "binary", "ternary"] = "all",
+    limit: int = 30,
+) -> dict[str, Any]:
+    """搜索本机 CorelKitData 内置的二元散点底图与三元三角底图 .cdr（只读），返回底图名及配套 .txt 的坐标范围/对数轴配置。"""
+    env = discover_coreldraw()
+    sel = env.get("selected") or {}
+    data_dir = sel.get("corelkit_data_dir")
+    if not data_dir:
+        return {"data_dir": None, "scatter": [], "triangular": [], "error": "未检测到 CorelKitData 目录"}
+    all_bm = list_corelkit_basemaps(data_dir)
+    q = (query or "").strip().lower()
+
+    def _filter(names: list[str], ptype: str) -> list[dict[str, Any]]:
+        matched = [n for n in names if not q or q in n.lower()][:limit]
+        out = []
+        for n in matched:
+            info = resolve_corelkit_basemap(n, plot_type=ptype, data_dir=data_dir) or {"name": n}
+            out.append(info)
+        return out
+
+    return {
+        "data_dir": data_dir,
+        "scatter_total": len(all_bm["scatter"]),
+        "triangular_total": len(all_bm["triangular"]),
+        "scatter": _filter(all_bm["scatter"], "binary") if plot_type in ("all", "binary") else [],
+        "triangular": _filter(all_bm["triangular"], "ternary") if plot_type in ("all", "ternary") else [],
+    }
+
+
+@server.tool(annotations=ToolAnnotations(readOnlyHint=False, openWorldHint=False))
+async def geoplot_direct_plot(
+    output_dir: str,
+    output_name: str = "GeoPlot_Direct",
+    manifest_paths: list[str] | None = None,
+    plot_type: Literal["binary", "ternary", "ree", "trace"] | None = None,
+    file_path: str | None = None,
+    project_name: str | None = None,
+    sheet_name: str | None = None,
+    header_row: int | None = None,
+    sample_col: str | None = None,
+    lithology_col: str | None = None,
+    group_col: str | None = None,
+    symbol_col: str | None = None,
+    row_min: int | None = None,
+    row_max: int | None = None,
+    groups: list[dict[str, Any]] | None = None,
+    panels: list[dict[str, Any]] | None = None,
+    standard: str | None = None,
+    elements: list[str] | None = None,
+    already_normalized: bool = False,
+    custom_standard_values: dict[str, float] | None = None,
+    panel_id: str | None = None,
+    layout: dict[str, Any] | None = None,
+    legend: dict[str, Any] | None = None,
+    overlays: dict[str, list[dict[str, Any]]] | None = None,
+    panel_overrides: dict[str, dict[str, Any]] | None = None,
+    group_overrides: list[dict[str, Any]] | None = None,
+    png_dpi: int = 600,
+    prog_id: str | None = None,
+    timeout_sec: int = 300,
+) -> dict[str, Any]:
+    """一键直出模式（零手动草图）：直接从 Excel/CSV（或已有 manifest_paths，支持混合多图种拼板）在隔离后台 CorelDRAW COM 中原生绘制 CorelKit 规格图框/内置底图、矢量点/折线、8200/8201 等边菱形、Arial+原生上下标、图例与质检报告，直接导出 .cdr/.pdf/.png。"""
+    pid, env = _resolve_prog_id(prog_id)
+    settings = env.get("settings") or {}
+    sel = env.get("selected") or {}
+    data_dir = sel.get("corelkit_data_dir")
+
+    mf_list: list[str] = list(manifest_paths or [])
+    prep_info: dict[str, Any] | None = None
+
+    if not mf_list:
+        if not file_path or not plot_type:
+            raise ValueError("必须提供 manifest_paths，或者同时提供 file_path 与 plot_type ('binary'/'ternary'/'ree'/'trace')。")
+        prep_info = geoplot_prepare_csv(
+            plot_type=plot_type,
+            file_path=file_path,
+            output_dir=output_dir,
+            project_name=project_name or output_name,
+            sheet_name=sheet_name,
+            header_row=header_row,
+            sample_col=sample_col,
+            lithology_col=lithology_col,
+            group_col=group_col,
+            symbol_col=symbol_col,
+            row_min=row_min,
+            row_max=row_max,
+            groups=groups,
+            panels=panels,
+            standard=standard,
+            elements=elements,
+            already_normalized=already_normalized,
+            custom_standard_values=custom_standard_values,
+            panel_id=panel_id,
+        )
+        mf_list = [prep_info["manifest_path"]]
+
+    # Resolve any built-in CorelKit basemaps referenced in panels or panel_overrides
+    basemaps_resolved: dict[str, dict[str, Any]] = {}
+    ov_map = dict(panel_overrides or {})
+    for mp in mf_list:
+        mf = json.loads(Path(mp).read_text(encoding="utf-8"))
+        for p in mf.get("panels", []):
+            p_id = p["id"]
+            bm_ref = (ov_map.get(p_id) or {}).get("basemap") or p.get("basemap")
+            if bm_ref:
+                resolved = resolve_corelkit_basemap(str(bm_ref), plot_type=p["plot_type"], data_dir=data_dir)
+                if resolved:
+                    basemaps_resolved[p_id] = resolved
+
+    payload = {
+        "prog_id": pid,
+        "manifest_paths": mf_list,
+        "output_dir": output_dir,
+        "output_name": output_name,
+        "frame_width_cm": float(settings.get("frame_width_cm", 7.0)),
+        "frame_height_cm": float(settings.get("frame_height_cm", 5.0)),
+        "dot_size_cm": float(settings.get("dot_size_cm", 0.15)),
+        "layout": layout,
+        "legend": legend,
+        "overlays": overlays,
+        "panel_overrides": ov_map,
+        "group_overrides": group_overrides or [],
+        "basemaps_resolved": basemaps_resolved,
+        "png_dpi": png_dpi,
+    }
+
+    async with _COM_LOCK:
+        result = await asyncio.to_thread(
+            run_isolated_worker,
+            "corelkit_geoplot.direct_worker",
+            payload,
+            timeout_sec,
+        )
+    if prep_info:
+        result["prepared"] = prep_info
+    return result
 
 
 def main() -> None:

@@ -230,3 +230,76 @@ def list_corelkit_basemaps(data_dir: str | Path) -> dict[str, list[str]]:
     scatter = sorted(p.stem for p in scatter_dir.glob("*.cdr")) if scatter_dir.is_dir() else []
     triangular = sorted(p.stem for p in tri_dir.glob("*.cdr")) if tri_dir.is_dir() else []
     return {"scatter": scatter, "triangular": triangular}
+
+
+def resolve_corelkit_basemap(name_or_path: str, plot_type: str = "binary", data_dir: str | Path | None = None) -> dict[str, Any] | None:
+    """Resolve a CorelKit built-in basemap name (or explicit .cdr path) and parse its companion .txt limits."""
+    raw = str(name_or_path).strip()
+    if not raw:
+        return None
+
+    cdr_path: Path | None = None
+    cand_p = Path(raw).expanduser()
+    if cand_p.is_file() and cand_p.suffix.lower() == ".cdr":
+        cdr_path = cand_p.resolve()
+    else:
+        if data_dir is None:
+            env = discover_coreldraw()
+            sel = env.get("selected") or {}
+            data_dir = sel.get("corelkit_data_dir")
+        if data_dir:
+            root = Path(data_dir)
+            subdir = "Triangular-CorelDrawX6-5cm-7cm" if plot_type == "ternary" else "ScatterPlot-CorelDrawX6-5cm-7cm"
+            folder = root / subdir
+            stem = raw[:-4] if raw.lower().endswith(".cdr") else raw
+            exact = folder / f"{stem}.cdr"
+            if exact.is_file():
+                cdr_path = exact.resolve()
+            elif folder.is_dir():
+                low = stem.lower()
+                for p in sorted(folder.glob("*.cdr")):
+                    if p.stem.lower() == low or low in p.stem.lower():
+                        cdr_path = p.resolve()
+                        break
+
+    if cdr_path is None:
+        return None
+
+    info: dict[str, Any] = {"name": cdr_path.stem, "cdr_path": str(cdr_path)}
+    txt_path = cdr_path.with_suffix(".txt")
+    if txt_path.is_file():
+        raw_bytes = txt_path.read_bytes()
+        lines: list[str] = []
+        for enc in ("gb18030", "utf-8-sig", "utf-8", "latin-1"):
+            try:
+                lines = raw_bytes.decode(enc).splitlines()
+                break
+            except UnicodeDecodeError:
+                continue
+
+        def _f(idx: int) -> float | None:
+            if idx < len(lines):
+                try:
+                    return float(lines[idx].strip())
+                except ValueError:
+                    return None
+            return None
+
+        def _b(idx: int) -> bool:
+            return idx < len(lines) and lines[idx].strip().lower() == "true"
+
+        xmin, xmax, ymin, ymax = _f(1), _f(2), _f(3), _f(4)
+        if None not in (xmin, xmax, ymin, ymax):
+            info["xmin"] = xmin
+            info["xmax"] = xmax
+            info["ymin"] = ymin
+            info["ymax"] = ymax
+        if len(lines) > 13 and lines[13].strip():
+            info["x_label"] = lines[13].strip()
+        if len(lines) > 18 and lines[18].strip():
+            info["y_label"] = lines[18].strip()
+        if len(lines) > 26:
+            info["x_log"] = _b(25)
+            info["y_log"] = _b(26)
+        info["txt_path"] = str(txt_path)
+    return info

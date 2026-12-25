@@ -13,6 +13,7 @@ Examples:
 """
 from __future__ import annotations
 
+import json
 import re
 
 # CorelDRAW cdrFontPosition enum values (verified via Corel.Interop.VGCore.dll)
@@ -131,14 +132,26 @@ def apply_text_style_com(
                 except Exception:
                     pass
 
-    # Apply native CorelDRAW subscript / superscript property (Properties -> Character -> X2)
+    # Apply native CorelDRAW subscript / superscript property (Properties -> Character -> X2).
+    # Note: CorelDRAW 2022 COM has a bug where TextRange.Position = 2 raises "must be between 0 and 1",
+    # whereas ObjectStyle.SetPropertyAsString("character", ...) sets the exact native script property
+    # ("1" = native Superscript [Position=2], "2" = native Subscript [Position=1], "0" = Normal).
     for start, end, pos_val in runs:
         try:
             rng = story.Range(start, end)
             rng.VertShift = 0
             if pt_size is not None:
                 rng.Size = float(pt_size)
-            rng.Position = pos_val
+            script_code = "2" if pos_val == CDR_POS_SUBSCRIPT else ("1" if pos_val == CDR_POS_SUPERSCRIPT else "0")
+            try:
+                char_json = json.loads(str(rng.ObjectStyle.GetPropertyAsString("character")))
+                for sec in ("latin", "farEast", "RTL"):
+                    if sec in char_json and isinstance(char_json[sec], dict):
+                        char_json[sec]["script"] = script_code
+                rng.ObjectStyle.SetPropertyAsString("character", json.dumps(char_json))
+            except Exception:
+                # Fallback to direct Position setter (works for Position=1 subscript on all versions)
+                rng.Position = pos_val
         except Exception:
             pass
 

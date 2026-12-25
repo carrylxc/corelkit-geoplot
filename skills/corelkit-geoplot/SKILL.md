@@ -3,16 +3,25 @@ name: corelkit-geoplot
 description: Two-phase geochemistry plotting workflow for CorelDRAW + CorelKit (Way A): Phase 1 generates strictly formatted ANSI/CRLF CorelKit CSVs and plotting checklists for binary scatter plots, ternary diagrams, REE chondrite-normalized spider plots, and trace-element spider plots from Excel/CSV data + optional palette .cdr; Phase 2 refines the user's native CorelKit draft .cdr in an isolated background CorelDRAW session (exact colors/outlines, 45-deg equilateral diamonds, flat-top 6900 hexagons, Arial typography + native CDR subscript/superscript, corner tick de-overlap, discrimination curves, multi-panel layout, unified legend, coordinate audit, and CDR/PDF/PNG export). Use whenever a user wants to plot geochemical figures with CorelKit and produce publication-ready editable .cdr files.
 ---
 
-# CorelKit GeoPlot（Way-A 混合投图工作流）
+# CorelKit GeoPlot（一键直出 & Way-A 双模式工作流）
 
-本 Skill 封装了一套经过实战验证的**地质/地球化学 CorelKit 两阶段制图标准流程**：
-- **Phase 1（AI 准备数据与 CSV）**：读取用户的 Excel/CSV 地球化学数据与配色模板 `.cdr`，自动完成比值计算、稀土/微量标准化、分组映射，生成 CorelKit 严格要求的 **ANSI (GB18030) + CRLF CSV**、机器可读的 `manifest.json` 以及一份人类可读的《投图清单》。
-- **人工草图阶段（30 秒~2 分钟）**：用户在自己的 CorelDRAW 中打开 CorelKit 原生宏（散点图 / 三角图 / 稀土配分图 / 微量蛛网图），直接选我们生成的 CSV 投出原生图框和样品点，保存为草图 `.cdr` 交回。
-- **Phase 2（AI 隔离后台精修与质检）**：调用 `corelkit_geoplot` MCP 在**隔离无输入桌面**中后台运行 CorelDRAW COM，自动完成颜色与描边统一、正方形 `100` 绕中心旋转 45° 生成等边菱形、`6900` 平顶六边形填色、全点坐标精度校验、Arial 字体与原生属性栏上下标（`TextRange.Position = 1/2`）、角部刻度防叠字、判别线叠加、多子图拼板、统一图例绘制，并导出可编辑 `.cdr`、矢量 `.pdf`、600 DPI `.png` 与逐点校验报告 `.csv`。
+本 Skill 封装了一套经过实战验证的**地质/地球化学 CorelDRAW + CorelKit 制图标准流程**，支持两种模式：
+
+- **默认推荐：一键直出原生模式（`geoplot_direct_plot`）** — 零手动草图！读取 Excel/CSV 与配色模板 `.cdr` 后，直接在隔离后台 CorelDRAW COM 中原生绘制 CorelKit 规格图框（或只读挂载本机 `CorelKitData` 官方内置二元/三元底图 `.cdr`）、原生矢量点与折线（含 `8200`/`8201` 等边菱形、`6900` 平顶六边形）、Arial 字体与原生属性栏上下标（`TextRange.Position = 1/2`）、多子图拼板（支持二元+三元+稀土+微量混合拼板）、统一图例与逐点坐标校验，直接导出 `.cdr`/`.pdf`/600 DPI `.png`。
+- **备选：两阶段草图模式（Way-A：`geoplot_prepare_csv` → 用户手投草图 → `geoplot_postprocess`）** — 当用户明确想先用 CorelKit 原生宏手投草图，或已经投好了草图 `.cdr` 需要精修时使用。
 
 ---
 
-## 阶段一：准备数据与生成 CorelKit CSV
+## 快捷路径：一键直出（推荐，默认优先使用）
+
+1. 先调用 `geoplot_inspect_table`（以及如提供配色模板则调用 `geoplot_extract_palette`）确认列映射、分组和色号；如需使用 CorelKit 内置经典判别底图（如 `TP002-A-M-F`、`WR Name Diorite NbY-ZrTiO2`），调用 `geoplot_list_basemaps(query=...)` 查询精确底图名。
+2. 单图种（例如纯二元多子图、纯三元图、纯稀土配分图、纯微量蛛网图）：直接一次调用 `geoplot_direct_plot(...)`（同时自动保存 Phase 1 CSV 与 `manifest.json` 留档）。
+3. **混合多图种拼板**（例如 A=二元图、B=三元图、C=稀土配分图、D=微量蛛网图拼在同一页）：先分别用 `geoplot_prepare_csv` 生成各图种的 `manifest.json`，再把所有路径放进 `geoplot_direct_plot(manifest_paths=[...], layout={"cols": 2, "rows": 2}, ...)` 一次性生成整版大图！
+4. 用 `read_file` 验收导出的高分辨率 `.png`，确认无叠字、符号/上下标/图例准确后交付 `.cdr`/`.pdf`/`.png`/`_audit.csv`。
+
+---
+
+## 备选路径：Way-A 两阶段草图工作流（用户手投草图 + AI 精修）
 
 ### Step 1.1 检查环境与数据结构
 1. 首次使用先调用 `geoplot_check_env(probe_com=False)` 确认本机 CorelDRAW 版本与 `CorelKitData/Settings.txt` 中的图框尺寸（默认 `7×5 cm`、点系数 `0.15 cm`）。
