@@ -175,8 +175,10 @@ def _draw_legend_symbol(doc, layer, app, cx: float, cy: float, grp: dict[str, An
         )
 
     sh = None
-    if shape_code in (1, 2):  # Square (and rot45 equilateral diamond)
+    if shape_code in (1, 2, 82):  # Square (and 82xx / rot45 equilateral diamond)
         sh = layer.CreateRectangle2(cx - dot_cm / 2, cy - dot_cm / 2, dot_cm, dot_cm)
+        if shape_code == 82 and not rot:
+            rot = 45.0
     elif shape_code in (5, 6):  # Circle
         sh = layer.CreateEllipse2(cx, cy, dot_cm / 2)
     elif shape_code in (9, 10):  # Up triangle
@@ -845,7 +847,16 @@ def _op_postprocess(app, payload: dict[str, Any]) -> dict[str, Any]:
                     rec = _match_sample(parsed[0], lookup) if parsed else None
                     if not rec:
                         continue
-                    grp = groups_by_id.get(rec["group_id"], {})
+                    grp = dict(groups_by_id.get(rec["group_id"], {}))
+                    # Respect sample-level symbol overrides (e.g. Excel symbol_col containing 8200 / 8201)
+                    if "rotate_deg" in rec and rec["rotate_deg"]:
+                        grp["rotate_deg"] = float(rec["rotate_deg"])
+                    if "hollow" in rec:
+                        grp["hollow"] = bool(rec["hollow"])
+                    if "symbol_code" in rec:
+                        grp["symbol_code"] = rec["symbol_code"]
+                        if 8200 <= int(rec["symbol_code"]) <= 8299 and not grp.get("rotate_deg"):
+                            grp["rotate_deg"] = 45.0
                     # Audit exact native CorelKit dot center BEFORE styling/rotation
                     pre_cx, pre_cy = float(dsh.CenterX), float(dsh.CenterY)
                     err_cm = 0.0

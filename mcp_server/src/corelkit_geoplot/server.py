@@ -18,6 +18,7 @@ from .discovery import discover_coreldraw
 from .isolation import run_isolated_worker
 from .standards import (
     CORELKIT_SYMBOL_CATALOG,
+    EXTENDED_SYMBOL_CODES,
     REE_ELEMENTS,
     REE_STANDARDS,
     TRACE_ORDER_CORELKIT22,
@@ -75,6 +76,7 @@ def geoplot_list_standards() -> dict[str, Any]:
         "ree_standards": {k: v["label"] for k, v in REE_STANDARDS.items()},
         "trace_standards": {k: v["label"] for k, v in TRACE_STANDARDS.items()},
         "symbol_catalog": CORELKIT_SYMBOL_CATALOG,
+        "extended_symbol_codes": EXTENDED_SYMBOL_CODES,
     }
 
 
@@ -117,6 +119,7 @@ def geoplot_prepare_csv(
     sample_col: str | None = None,
     lithology_col: str | None = None,
     group_col: str | None = None,
+    symbol_col: str | None = None,
     row_min: int | None = None,
     row_max: int | None = None,
     groups: list[dict[str, Any]] | None = None,
@@ -127,15 +130,15 @@ def geoplot_prepare_csv(
     custom_standard_values: dict[str, float] | None = None,
     panel_id: str | None = None,
 ) -> dict[str, Any]:
-    """Phase 1：生成严格符合 CorelKit 规范的 ANSI(GB18030)+CRLF CSV、manifest.json 与投图参数清单（支持二元图 binary、三元图 ternary、稀土配分图 ree、微量蛛网图 trace）。"""
+    """Phase 1：生成严格符合 CorelKit 规范的 ANSI(GB18030)+CRLF CSV、manifest.json 与投图参数清单（支持二元图 binary、三元图 ternary、稀土配分图 ree、微量蛛网图 trace；支持 symbol_col 直接读取 Excel 中的原生符号码或扩展等边菱形码 8200/8201）。"""
     if plot_type == "binary":
         if not panels:
             raise ValueError("binary 模式必须提供 panels 列表，每项至少包含 x、y（支持列名或公式如 'Sr/Y'、'Eu/Eu*'、'Na2O+K2O'）。")
         return prepare_binary_csvs(
             file_path=file_path, output_dir=output_dir, panels=panels, groups=groups,
             sheet_name=sheet_name, header_row=header_row, sample_col=sample_col,
-            lithology_col=lithology_col, group_col=group_col, row_min=row_min, row_max=row_max,
-            project_name=project_name,
+            lithology_col=lithology_col, group_col=group_col, symbol_col=symbol_col,
+            row_min=row_min, row_max=row_max, project_name=project_name,
         )
     if plot_type == "ternary":
         if not panels:
@@ -143,16 +146,16 @@ def geoplot_prepare_csv(
         return prepare_ternary_csvs(
             file_path=file_path, output_dir=output_dir, panels=panels, groups=groups,
             sheet_name=sheet_name, header_row=header_row, sample_col=sample_col,
-            lithology_col=lithology_col, group_col=group_col, row_min=row_min, row_max=row_max,
-            project_name=project_name,
+            lithology_col=lithology_col, group_col=group_col, symbol_col=symbol_col,
+            row_min=row_min, row_max=row_max, project_name=project_name,
         )
     return prepare_spider_csv(
         file_path=file_path, output_dir=output_dir, plot_type=plot_type,
         standard=standard, elements=elements, already_normalized=already_normalized,
         custom_standard_values=custom_standard_values, groups=groups,
         sheet_name=sheet_name, header_row=header_row, sample_col=sample_col,
-        lithology_col=lithology_col, group_col=group_col, row_min=row_min, row_max=row_max,
-        panel_id=panel_id, project_name=project_name,
+        lithology_col=lithology_col, group_col=group_col, symbol_col=symbol_col,
+        row_min=row_min, row_max=row_max, panel_id=panel_id, project_name=project_name,
     )
 
 

@@ -160,27 +160,76 @@ OXIDE_TO_PPM: dict[str, tuple[str, float]] = {
 }
 
 # Common CorelKit Symbol Codes (first 1-2 digits = shape, last 2 digits = color 00-99)
+# Extended GeoPlot virtual codes (82xx) auto-translate to native CorelKit code 100 in Phase 1 CSV
+# and auto-rotate 45 deg around exact center in Phase 2 COM post-processing.
+EXTENDED_SYMBOL_CODES: dict[int, dict[str, Any]] = {
+    8200: {
+        "native_code": 100,
+        "rotate_deg": 45.0,
+        "default_hollow": True,
+        "label": "空心等边菱形（GeoPlot 扩展码 → CSV 输出 100，后处理绕中心旋转 45°）",
+    },
+    8201: {
+        "native_code": 100,
+        "rotate_deg": 45.0,
+        "default_hollow": False,
+        "label": "实心等边菱形（GeoPlot 扩展码 → CSV 输出 100，后处理绕中心旋转 45° 并填色）",
+    },
+}
+
+
+def resolve_symbol_code(raw_code: int | str) -> dict[str, Any]:
+    """Resolve a native CorelKit symbol code (100..8199) or GeoPlot extended code (82xx)."""
+    code = int(float(str(raw_code).strip()))
+    if code in EXTENDED_SYMBOL_CODES:
+        spec = EXTENDED_SYMBOL_CODES[code]
+        return {
+            "input_code": code,
+            "native_code": int(spec["native_code"]),
+            "rotate_deg": float(spec["rotate_deg"]),
+            "default_hollow": bool(spec["default_hollow"]),
+            "is_extended": True,
+        }
+    # Support any 8202..8299 as filled equilateral diamond (preserving last 2 digits as optional color hint)
+    if 8200 <= code <= 8299:
+        return {
+            "input_code": code,
+            "native_code": 100,
+            "rotate_deg": 45.0,
+            "default_hollow": (code == 8200),
+            "is_extended": True,
+        }
+    return {
+        "input_code": code,
+        "native_code": code,
+        "rotate_deg": 0.0,
+        "default_hollow": None,
+        "is_extended": False,
+    }
+
+
 CORELKIT_SYMBOL_CATALOG: dict[str, dict[str, Any]] = {
-    "square_hollow": {"code": 100, "rotate_deg": 0, "note": "空心正方形（后处理可加填充；也是旋转45°生成等边菱形的基础符号）"},
-    "square_filled": {"code": 201, "rotate_deg": 0, "note": "实心正方形"},
-    "diamond_narrow": {"code": 403, "rotate_deg": 0, "note": "狭长菱形（注意：非等边，若需等边菱形请使用 diamond_equilateral）"},
-    "diamond_equilateral": {"code": 100, "rotate_deg": 45, "note": "等边菱形：CorelKit 投 100 正方形，后处理绕中心旋转 45°"},
-    "circle_hollow": {"code": 504, "rotate_deg": 0, "note": "空心圆"},
-    "circle_filled": {"code": 605, "rotate_deg": 0, "note": "实心圆"},
-    "triangle_up_hollow": {"code": 908, "rotate_deg": 0, "note": "空心正三角形（后处理可加填充）"},
-    "triangle_up_filled": {"code": 1009, "rotate_deg": 0, "note": "实心正三角形"},
-    "triangle_down_hollow": {"code": 1312, "rotate_deg": 0, "note": "空心倒三角形"},
-    "triangle_down_filled": {"code": 1413, "rotate_deg": 0, "note": "实心倒三角形"},
-    "pentagon_hollow": {"code": 2508, "rotate_deg": 0, "note": "空心五边形"},
-    "pentagon_filled": {"code": 2609, "rotate_deg": 0, "note": "实心五边形"},
-    "star_hollow": {"code": 2912, "rotate_deg": 0, "note": "空心五角星"},
-    "star_filled": {"code": 3013, "rotate_deg": 0, "note": "实心五角星"},
-    "hexagon_flat_filled": {"code": 6805, "rotate_deg": 0, "note": "实心平顶六边形"},
-    "hexagon_flat_hollow": {"code": 6900, "rotate_deg": 0, "note": "平顶六边形（线框00色；后处理可直接填色且保持 1:0.866 比例）"},
-    "hexagon_pointy_filled": {"code": 7007, "rotate_deg": 0, "note": "实心尖顶六边形"},
-    "hexagon_pointy_hollow": {"code": 7108, "rotate_deg": 0, "note": "空心尖顶六边形"},
-    "cross_x": {"code": 1110, "rotate_deg": 0, "note": "斜叉 ×"},
-    "plus": {"code": 1211, "rotate_deg": 0, "note": "十字 +"},
+    "square_hollow": {"code": 100, "native_code": 100, "rotate_deg": 0, "note": "空心正方形（后处理可加填充；也是旋转45°生成等边菱形的基础符号）"},
+    "square_filled": {"code": 201, "native_code": 201, "rotate_deg": 0, "note": "实心正方形"},
+    "diamond_narrow": {"code": 403, "native_code": 403, "rotate_deg": 0, "note": "狭长菱形（注意：非等边，若需等边菱形请使用 8200 / 8201）"},
+    "diamond_equilateral_hollow": {"code": 8200, "native_code": 100, "rotate_deg": 45, "hollow": True, "note": "空心等边菱形（扩展数字码 8200：Phase 1 自动转 100 投图，Phase 2 绕中心旋转 45°）"},
+    "diamond_equilateral": {"code": 8201, "native_code": 100, "rotate_deg": 45, "hollow": False, "note": "实心等边菱形（扩展数字码 8201：Phase 1 自动转 100 投图，Phase 2 绕中心旋转 45° 并填色）"},
+    "circle_hollow": {"code": 504, "native_code": 504, "rotate_deg": 0, "note": "空心圆"},
+    "circle_filled": {"code": 605, "native_code": 605, "rotate_deg": 0, "note": "实心圆"},
+    "triangle_up_hollow": {"code": 908, "native_code": 908, "rotate_deg": 0, "note": "空心正三角形（后处理可加填充）"},
+    "triangle_up_filled": {"code": 1009, "native_code": 1009, "rotate_deg": 0, "note": "实心正三角形"},
+    "triangle_down_hollow": {"code": 1312, "native_code": 1312, "rotate_deg": 0, "note": "空心倒三角形"},
+    "triangle_down_filled": {"code": 1413, "native_code": 1413, "rotate_deg": 0, "note": "实心倒三角形"},
+    "pentagon_hollow": {"code": 2508, "native_code": 2508, "rotate_deg": 0, "note": "空心五边形"},
+    "pentagon_filled": {"code": 2609, "native_code": 2609, "rotate_deg": 0, "note": "实心五边形"},
+    "star_hollow": {"code": 2912, "native_code": 2912, "rotate_deg": 0, "note": "空心五角星"},
+    "star_filled": {"code": 3013, "native_code": 3013, "rotate_deg": 0, "note": "实心五角星"},
+    "hexagon_flat_filled": {"code": 6805, "native_code": 6805, "rotate_deg": 0, "note": "实心平顶六边形"},
+    "hexagon_flat_hollow": {"code": 6900, "native_code": 6900, "rotate_deg": 0, "note": "平顶六边形（线框00色；后处理可直接填色且保持 1:0.866 比例）"},
+    "hexagon_pointy_filled": {"code": 7007, "native_code": 7007, "rotate_deg": 0, "note": "实心尖顶六边形"},
+    "hexagon_pointy_hollow": {"code": 7108, "native_code": 7108, "rotate_deg": 0, "note": "空心尖顶六边形"},
+    "cross_x": {"code": 1110, "native_code": 1110, "rotate_deg": 0, "note": "斜叉 ×"},
+    "plus": {"code": 1211, "native_code": 1211, "rotate_deg": 0, "note": "十字 +"},
 }
 
 _BIN_OPS = {

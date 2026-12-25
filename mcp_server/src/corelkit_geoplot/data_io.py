@@ -192,6 +192,7 @@ def load_records(
     sample_col: str | None = None,
     lithology_col: str | None = None,
     group_col: str | None = None,
+    symbol_col: str | None = None,
     row_min: int | None = None,
     row_max: int | None = None,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
@@ -262,12 +263,14 @@ def load_records(
             if elem not in num_map and oxide in num_map:
                 num_map[elem] = num_map[oxide] * factor
 
+        raw_sym = _to_float(raw_map.get(symbol_col)) if symbol_col else None
         records.append({
             "excel_row": excel_row,
             "name": unique_name,
             "raw_name": raw_name,
             "lithology": _clean_str(raw_map.get(lithology_col)) if lithology_col else "",
             "group_raw": _clean_str(raw_map.get(group_col)) if group_col else "",
+            "symbol_raw": int(raw_sym) if raw_sym is not None else None,
             "raw": raw_map,
             "num": num_map,
         })
@@ -279,6 +282,7 @@ def load_records(
         "sample_col": sample_col,
         "lithology_col": lithology_col,
         "group_col": group_col,
+        "symbol_col": symbol_col,
         "record_count": len(records),
     }
     return records, meta

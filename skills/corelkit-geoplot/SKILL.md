@@ -24,8 +24,8 @@ description: Two-phase geochemistry plotting workflow for CorelDRAW + CorelKit (
 4. 如需查询内置标准化值或符号码，调用 `geoplot_list_standards()` 或查阅 [symbol_codes.md](./references/symbol_codes.md) 与 [normalization_standards.md](./references/normalization_standards.md)。
 
 ### Step 1.2 确认关键符号映射规则
-构造 `groups` 参数时必须遵循以下约定：
-- **等边菱形**：CorelKit 符号表中无等边菱形（`403` 是狭长菱形）。请设置 `"symbol": "diamond_equilateral"`（等价于 `"symbol_code": 100, "rotate_deg": 45`），Phase 1 投原生正方形，Phase 2 绕精确中心旋转 45°。
+构造 `groups` 参数（或在 Excel 中通过 `symbol_col` 直接指定每行符号数字码）时必须遵循以下约定：
+- **等边菱形（支持直接输入数字 `8200` / `8201`）**：CorelKit 原生符号表中无等边菱形（`403` 是狭长菱形）。用户可在 Excel 符号列或 `groups` 中直接填写扩展数字码 **`8200`（空心等边菱形）** / **`8201`（实心等边菱形）**，或设置 `"symbol": "diamond_equilateral"`；Phase 1 会自动在 CSV 中转译为 CorelKit 原生认识的 `100` 正方形，Phase 2 自动绕精确中心旋转 45°。
 - **平顶六边形**：设置 `"symbol": "hexagon_flat_hollow"`（`symbol_code: 6900`）+ 目标 `fill_hex`，Phase 2 填充颜色且严格保持 `1 : 0.866` 比例。
 - **叠加遮挡控制（Z 序）**：文献背景点设较小 `z_order`（如 `1`），本文新数据或重点矿区设较大 `z_order`（如 `5`），确保关键数据点始终压在最上层。
 

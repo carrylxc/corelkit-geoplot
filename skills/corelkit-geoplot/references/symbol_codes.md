@@ -6,24 +6,27 @@ CorelKit 符号代码为 3–4 位整数：
 
 在 Way-A 流程中，后处理会统一按配色表覆写最终 RGB 填充色和描边色，因此 Phase 1 只需选对**几何形状代码**。
 
-| 语义别名 (`symbol`) | 推荐 `symbol_code` | Phase 2 `rotate_deg` | 几何形态说明 |
-| :--- | ---: | ---: | :--- |
-| `square_hollow` | `100` | `0` | 正方形（`0.15 × 0.15 cm`，后处理可填色） |
-| `square_filled` | `201` | `0` | 实心正方形 |
-| `diamond_equilateral` | `100` | `45` | **等边菱形**：先投 `100` 正方形，后处理绕中心旋转 45°（切勿用狭长菱形 `403`） |
-| `circle_hollow` | `504` | `0` | 空心圆 |
-| `circle_filled` | `605` | `0` | 实心圆（文献对比点最常用） |
-| `triangle_up_hollow` | `908` | `0` | 正三角形（后处理可加填充色） |
-| `triangle_up_filled` | `1009` | `0` | 实心正三角形 |
-| `triangle_down_hollow` | `1312` | `0` | 倒三角形 |
-| `triangle_down_filled` | `1413` | `0` | 实心倒三角形 |
-| `pentagon_hollow` | `2508` | `0` | 空心五边形 |
-| `pentagon_filled` | `2609` | `0` | 实心五边形 |
-| `star_hollow` | `2912` | `0` | 空心五角星 |
-| `star_filled` | `3013` | `0` | 实心五角星 |
-| `hexagon_flat_filled` | `6805` | `0` | 实心平顶六边形 |
-| `hexagon_flat_hollow` | `6900` | `0` | **平顶六边形**（保持 `1 : 0.866` 原生纵横比，后处理直接填色） |
-| `hexagon_pointy_filled` | `7007` | `0` | 实心尖顶六边形 |
-| `hexagon_pointy_hollow` | `7108` | `0` | 空心尖顶六边形 |
-| `cross_x` | `1110` | `0` | 斜叉 × |
-| `plus` | `1211` | `0` | 十字 + |
+> **CorelKit GeoPlot 扩展符号码（`82xx`）**：由于 CorelKit 原生符号表最大仅到 `8103` 且缺少等边菱形（`403` 为狭长菱形），本插件新增了向后兼容的 **`8200`（空心等边菱形）** 与 **`8201`（实心等边菱形）**。用户可在 Excel 符号列（通过 `symbol_col` 指定）或 `groups` 配置中直接填写数字 `8200`/`8201`：Phase 1 生成 CSV 时会自动转译为原生 `100`（确保官方原版 CorelKit 零报错投出），同时在 `manifest.json` 中记录 `rotate_deg: 45`，Phase 2 后台精修时自动绕精确中心旋转 45°。
+
+| 语义别名 (`symbol`) | 推荐 `symbol_code` | CSV 实际写入原生码 | Phase 2 `rotate_deg` | 几何形态说明 |
+| :--- | ---: | ---: | ---: | :--- |
+| `square_hollow` | `100` | `100` | `0` | 正方形（`0.15 × 0.15 cm`，后处理可填色） |
+| `square_filled` | `201` | `201` | `0` | 实心正方形 |
+| `diamond_equilateral_hollow` | **`8200`** | `100` | `45` | **空心等边菱形（扩展码）**：直接填 `8200` 即可，Phase 1 自动转 `100`，Phase 2 绕中心旋 45° |
+| `diamond_equilateral` | **`8201`** | `100` | `45` | **实心等边菱形（扩展码）**：直接填 `8201` 即可，Phase 1 自动转 `100`，Phase 2 绕中心旋 45° 并填色（切勿用狭长菱形 `403`） |
+| `circle_hollow` | `504` | `504` | `0` | 空心圆 |
+| `circle_filled` | `605` | `605` | `0` | 实心圆（文献对比点最常用） |
+| `triangle_up_hollow` | `908` | `908` | `0` | 正三角形（后处理可加填充色） |
+| `triangle_up_filled` | `1009` | `1009` | `0` | 实心正三角形 |
+| `triangle_down_hollow` | `1312` | `1312` | `0` | 倒三角形 |
+| `triangle_down_filled` | `1413` | `1413` | `0` | 实心倒三角形 |
+| `pentagon_hollow` | `2508` | `2508` | `0` | 空心五边形 |
+| `pentagon_filled` | `2609` | `2609` | `0` | 实心五边形 |
+| `star_hollow` | `2912` | `2912` | `0` | 空心五角星 |
+| `star_filled` | `3013` | `3013` | `0` | 实心五角星 |
+| `hexagon_flat_filled` | `6805` | `6805` | `0` | 实心平顶六边形 |
+| `hexagon_flat_hollow` | `6900` | `6900` | `0` | **平顶六边形**（保持 `1 : 0.866` 原生纵横比，后处理直接填色） |
+| `hexagon_pointy_filled` | `7007` | `7007` | `0` | 实心尖顶六边形 |
+| `hexagon_pointy_hollow` | `7108` | `7108` | `0` | 空心尖顶六边形 |
+| `cross_x` | `1110` | `1110` | `0` | 斜叉 × |
+| `plus` | `1211` | `1211` | `0` | 十字 + |

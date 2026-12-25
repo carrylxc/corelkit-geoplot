@@ -25,6 +25,7 @@ from corelkit_geoplot.server import (
     geoplot_postprocess,
     server,
 )
+from corelkit_geoplot.standards import resolve_symbol_code
 from corelkit_geoplot.typography import parse_rich_markup
 
 
@@ -33,16 +34,16 @@ def _create_synthetic_geochem_xlsx(path: Path) -> None:
     ws = wb.active
     ws.title = "Geochem"
     headers = [
-        "Sample", "Group", "SiO2", "TiO2", "Al2O3", "Fe2O3T", "MgO", "CaO", "Na2O", "K2O", "P2O5",
+        "Sample", "Group", "Symbol", "SiO2", "TiO2", "Al2O3", "Fe2O3T", "MgO", "CaO", "Na2O", "K2O", "P2O5",
         "Rb", "Ba", "Th", "U", "Nb", "Ta", "Pb", "Sr", "Zr", "Hf", "Y",
         "La", "Ce", "Pr", "Nd", "Sm", "Eu", "Gd", "Tb", "Dy", "Ho", "Er", "Tm", "Yb", "Lu",
     ]
     ws.append(headers)
     rows = [
-        ["SP-01", "PlutonA", 64.2, 0.55, 16.1, 4.2, 2.1, 4.3, 4.1, 2.8, 0.21, 75, 620, 8.5, 2.1, 9.2, 0.7, 14.0, 520, 145, 4.1, 14.5, 28.0, 54.0, 6.2, 22.5, 4.1, 1.15, 3.4, 0.48, 2.6, 0.50, 1.40, 0.21, 1.35, 0.20],
-        ["SP-02", "PlutonB", 66.8, 0.48, 15.6, 3.5, 1.6, 3.6, 4.3, 3.2, 0.18, 92, 710, 11.2, 2.6, 10.5, 0.8, 16.5, 480, 152, 4.3, 12.8, 31.0, 59.0, 6.6, 24.0, 4.3, 1.18, 3.3, 0.44, 2.3, 0.44, 1.25, 0.19, 1.20, 0.18],
-        ["SP-03", "PlutonC", 61.5, 0.68, 16.5, 5.1, 2.8, 5.2, 3.9, 2.3, 0.26, 62, 540, 6.8, 1.7, 8.1, 0.6, 12.0, 610, 138, 3.8, 16.2, 24.0, 47.0, 5.6, 21.0, 3.9, 1.12, 3.5, 0.52, 2.9, 0.56, 1.55, 0.23, 1.48, 0.22],
-        ["SP-04", "Literature", 71.4, 0.31, 14.4, 2.4, 0.8, 2.1, 3.8, 4.5, 0.10, 145, 820, 15.4, 3.8, 13.0, 1.1, 21.0, 180, 175, 5.0, 26.0, 36.0, 70.0, 7.8, 28.0, 5.4, 0.95, 4.8, 0.74, 4.3, 0.85, 2.45, 0.37, 2.40, 0.36],
+        ["SP-01", "PlutonA", 8200, 64.2, 0.55, 16.1, 4.2, 2.1, 4.3, 4.1, 2.8, 0.21, 75, 620, 8.5, 2.1, 9.2, 0.7, 14.0, 520, 145, 4.1, 14.5, 28.0, 54.0, 6.2, 22.5, 4.1, 1.15, 3.4, 0.48, 2.6, 0.50, 1.40, 0.21, 1.35, 0.20],
+        ["SP-02", "PlutonB", 8201, 66.8, 0.48, 15.6, 3.5, 1.6, 3.6, 4.3, 3.2, 0.18, 92, 710, 11.2, 2.6, 10.5, 0.8, 16.5, 480, 152, 4.3, 12.8, 31.0, 59.0, 6.6, 24.0, 4.3, 1.18, 3.3, 0.44, 2.3, 0.44, 1.25, 0.19, 1.20, 0.18],
+        ["SP-03", "PlutonC", 6900, 61.5, 0.68, 16.5, 5.1, 2.8, 5.2, 3.9, 2.3, 0.26, 62, 540, 6.8, 1.7, 8.1, 0.6, 12.0, 610, 138, 3.8, 16.2, 24.0, 47.0, 5.6, 21.0, 3.9, 1.12, 3.5, 0.52, 2.9, 0.56, 1.55, 0.23, 1.48, 0.22],
+        ["SP-04", "Literature", 605, 71.4, 0.31, 14.4, 2.4, 0.8, 2.1, 3.8, 4.5, 0.10, 145, 820, 15.4, 3.8, 13.0, 1.1, 21.0, 180, 175, 5.0, 26.0, 36.0, 70.0, 7.8, 28.0, 5.4, 0.95, 4.8, 0.74, 4.3, 0.85, 2.45, 0.37, 2.40, 0.36],
     ]
     for r in rows:
         ws.append(r)
@@ -99,19 +100,31 @@ def test_phase1_all_four_types(tmp_root: Path) -> None:
         {"id": "literature", "label": "Literature", "match": {"default": True}, "symbol": "circle_filled", "fill_hex": "#0072B2", "outline_hex": "#332C2B", "outline_mm": 0.10, "z_order": 1},
     ]
 
-    # 1. Binary
+    # 1. Binary (including Excel symbol_col test with extended 8200 / 8201 equilateral diamonds)
+    r8200 = resolve_symbol_code(8200)
+    r8201 = resolve_symbol_code(8201)
+    assert r8200["native_code"] == 100 and r8200["rotate_deg"] == 45.0 and r8200["default_hollow"] is True
+    assert r8201["native_code"] == 100 and r8201["rotate_deg"] == 45.0 and r8201["default_hollow"] is False
+
     res_bin = prepare_binary_csvs(
         xlsx, tmp_root / "binary",
         panels=[
             {"id": "FigA", "x": "Y", "y": "Sr/Y", "x_label": "Y (ppm)", "y_label": "Sr/Y", "xmin": 0, "xmax": 60, "ymin": 0, "ymax": 100},
             {"id": "FigB", "x": "SiO2", "y": "Eu/Eu*", "x_label": "SiO_2 (wt%)", "y_label": "Eu/Eu^*", "xmin": 55, "xmax": 80, "ymin": 0, "ymax": 1.2},
         ],
-        groups=groups, sheet_name="Geochem", sample_col="Sample", project_name="TestBinary",
+        groups=groups, sheet_name="Geochem", sample_col="Sample", symbol_col="Symbol", project_name="TestBinary",
     )
-    bin_csv = Path(res_bin["panels"][0]["csv_path"]).read_bytes()
-    assert b"\r\n" in bin_csv and bin_csv.decode("gb18030").splitlines()[0] == "No.,Name,x,y,Symbol"
+    bin_lines = Path(res_bin["panels"][0]["csv_path"]).read_bytes().decode("gb18030").splitlines()
+    assert bin_lines[0] == "No.,Name,x,y,Symbol"
+    # Verify 8200 and 8201 were translated to native 100 in CSV, while manifest retains 8200/8201 + rotate_deg=45
+    assert bin_lines[1].endswith(",100") and bin_lines[2].endswith(",100")
+    assert bin_lines[3].endswith(",6900") and bin_lines[4].endswith(",605")
+    mf_bin = json.loads(Path(res_bin["manifest_path"]).read_text(encoding="utf-8"))
+    s0, s1 = mf_bin["panels"][0]["samples"][0], mf_bin["panels"][0]["samples"][1]
+    assert s0["symbol_code"] == 8200 and s0["native_symbol_code"] == 100 and s0["rotate_deg"] == 45.0 and s0["hollow"] is True
+    assert s1["symbol_code"] == 8201 and s1["native_symbol_code"] == 100 and s1["rotate_deg"] == 45.0 and s1["hollow"] is False
     assert res_bin["panels"][0]["sample_count"] == 4
-    print("[PASS] binary CSV: 2 panels, 4 samples, ANSI/CRLF verified")
+    print("[PASS] binary CSV + extended 8200/8201 symbol codes: verified")
 
     # 2. Ternary
     res_tri = prepare_ternary_csvs(

@@ -21,20 +21,33 @@ from .standards import (
     TRACE_ORDER_PM24,
     TRACE_STANDARDS,
     eval_expr,
+    resolve_symbol_code,
 )
 
 
 def _normalize_group(g: dict[str, Any], idx: int) -> dict[str, Any]:
-    """Fill defaults for a group style definition, resolving symbolic aliases like diamond_equilateral."""
+    """Fill defaults for a group style definition, resolving symbolic aliases and 82xx extended codes."""
     out = dict(g)
     sym_alias = out.get("symbol")
     if sym_alias and sym_alias in CORELKIT_SYMBOL_CATALOG:
         cat = CORELKIT_SYMBOL_CATALOG[sym_alias]
         out.setdefault("symbol_code", cat["code"])
         out.setdefault("rotate_deg", cat["rotate_deg"])
+        if "hollow" in cat:
+            out.setdefault("hollow", cat["hollow"])
     out.setdefault("id", f"group_{idx + 1}")
     out.setdefault("label", out["id"])
     out.setdefault("symbol_code", 605)
+
+    resolved = resolve_symbol_code(out["symbol_code"])
+    out["symbol_code"] = resolved["input_code"]
+    out["native_symbol_code"] = resolved["native_code"]
+    if resolved["is_extended"]:
+        if not out.get("rotate_deg"):
+            out["rotate_deg"] = resolved["rotate_deg"]
+        if resolved["default_hollow"] is not None:
+            out.setdefault("hollow", resolved["default_hollow"])
+
     out.setdefault("fill_hex", "#009E73")
     out.setdefault("outline_hex", "#332C2B")
     out.setdefault("outline_mm", 0.10)
@@ -45,6 +58,25 @@ def _normalize_group(g: dict[str, Any], idx: int) -> dict[str, Any]:
     out.setdefault("line_mm", 0.15)
     out.setdefault("line_dashed", False)
     return out
+
+
+def _resolve_sample_symbol(rec: dict[str, Any], grp: dict[str, Any]) -> dict[str, Any]:
+    """Resolve final symbol code for one sample (Excel symbol_col overrides group default when present)."""
+    raw_sym = rec.get("symbol_raw")
+    if raw_sym is not None:
+        r = resolve_symbol_code(raw_sym)
+        return {
+            "symbol_code": r["input_code"],
+            "native_symbol_code": r["native_code"],
+            "rotate_deg": r["rotate_deg"] if r["is_extended"] else float(grp.get("rotate_deg", 0.0)),
+            "hollow": r["default_hollow"] if r["default_hollow"] is not None else bool(grp.get("hollow", False)),
+        }
+    return {
+        "symbol_code": int(grp["symbol_code"]),
+        "native_symbol_code": int(grp["native_symbol_code"]),
+        "rotate_deg": float(grp.get("rotate_deg", 0.0)),
+        "hollow": bool(grp.get("hollow", False)),
+    }
 
 
 def _write_ansi_csv(path: Path, header: list[str], rows: list[list[Any]]) -> None:
@@ -105,6 +137,7 @@ def prepare_binary_csvs(
     sample_col: str | None = None,
     lithology_col: str | None = None,
     group_col: str | None = None,
+    symbol_col: str | None = None,
     row_min: int | None = None,
     row_max: int | None = None,
     project_name: str = "BinaryPlot",
@@ -116,7 +149,7 @@ def prepare_binary_csvs(
 
     norm_groups = [_normalize_group(g, i) for i, g in enumerate(groups or [])]
     records, table_meta = load_records(
-        file_path, sheet_name, header_row, sample_col, lithology_col, group_col, row_min, row_max
+        file_path, sheet_name, header_row, sample_col, lithology_col, group_col, symbol_col, row_min, row_max
     )
 
     panel_manifests: list[dict[str, Any]] = []
@@ -157,8 +190,9 @@ def prepare_binary_csvs(
                 continue
             xs.append(xv)
             ys.append(yv)
+            sym = _resolve_sample_symbol(rec, grp)
             idx_no = len(rows_csv) + 1
-            rows_csv.append([idx_no, rec["name"], xv, yv, int(grp["symbol_code"])])
+            rows_csv.append([idx_no, rec["name"], xv, yv, sym["native_symbol_code"]])
             sample_entries.append({
                 "no": idx_no,
                 "name": rec["name"],
@@ -166,7 +200,10 @@ def prepare_binary_csvs(
                 "group_id": grp["id"],
                 "x": xv,
                 "y": yv,
-                "symbol_code": int(grp["symbol_code"]),
+                "symbol_code": sym["symbol_code"],
+                "native_symbol_code": sym["native_symbol_code"],
+                "rotate_deg": sym["rotate_deg"],
+                "hollow": sym["hollow"],
             })
 
         auto_xmin, auto_xmax = _nice_range(xs, x_log)
@@ -260,6 +297,7 @@ def prepare_ternary_csvs(
     sample_col: str | None = None,
     lithology_col: str | None = None,
     group_col: str | None = None,
+    symbol_col: str | None = None,
     row_min: int | None = None,
     row_max: int | None = None,
     project_name: str = "TernaryPlot",
@@ -271,7 +309,7 @@ def prepare_ternary_csvs(
 
     norm_groups = [_normalize_group(g, i) for i, g in enumerate(groups or [])]
     records, table_meta = load_records(
-        file_path, sheet_name, header_row, sample_col, lithology_col, group_col, row_min, row_max
+        file_path, sheet_name, header_row, sample_col, lithology_col, group_col, symbol_col, row_min, row_max
     )
 
     panel_manifests: list[dict[str, Any]] = []
@@ -326,8 +364,9 @@ def prepare_ternary_csvs(
 
             # Normalized barycentric fractions (sum=1) for exact Phase 2 verification
             fl, fr, ft = lv / total, rv / total, tv / total
+            sym = _resolve_sample_symbol(rec, grp)
             idx_no = len(rows_csv) + 1
-            rows_csv.append([idx_no, rec["name"], l_out, r_out, t_out, int(grp["symbol_code"])])
+            rows_csv.append([idx_no, rec["name"], l_out, r_out, t_out, sym["native_symbol_code"]])
             sample_entries.append({
                 "no": idx_no,
                 "name": rec["name"],
@@ -339,7 +378,10 @@ def prepare_ternary_csvs(
                 "frac_left": fl,
                 "frac_right": fr,
                 "frac_top": ft,
-                "symbol_code": int(grp["symbol_code"]),
+                "symbol_code": sym["symbol_code"],
+                "native_symbol_code": sym["native_symbol_code"],
+                "rotate_deg": sym["rotate_deg"],
+                "hollow": sym["hollow"],
             })
 
         csv_path = csv_dir / f"{pid}_ternary.csv"
@@ -410,6 +452,7 @@ def prepare_spider_csv(
     sample_col: str | None = None,
     lithology_col: str | None = None,
     group_col: str | None = None,
+    symbol_col: str | None = None,
     row_min: int | None = None,
     row_max: int | None = None,
     panel_id: str | None = None,
@@ -453,7 +496,7 @@ def prepare_spider_csv(
 
     norm_groups = [_normalize_group(g, i) for i, g in enumerate(groups or [])]
     records, table_meta = load_records(
-        file_path, sheet_name, header_row, sample_col, lithology_col, group_col, row_min, row_max
+        file_path, sheet_name, header_row, sample_col, lithology_col, group_col, symbol_col, row_min, row_max
     )
 
     rows_csv: list[list[Any]] = []
@@ -489,13 +532,17 @@ def prepare_spider_csv(
             continue
 
         lith = rec["lithology"] or grp["label"]
-        rows_csv.append([rec["name"], lith, *norm_row, int(grp["symbol_code"])])
+        sym = _resolve_sample_symbol(rec, grp)
+        rows_csv.append([rec["name"], lith, *norm_row, sym["native_symbol_code"]])
         sample_entries.append({
             "name": rec["name"],
             "excel_row": rec["excel_row"],
             "lithology": lith,
             "group_id": grp["id"],
-            "symbol_code": int(grp["symbol_code"]),
+            "symbol_code": sym["symbol_code"],
+            "native_symbol_code": sym["native_symbol_code"],
+            "rotate_deg": sym["rotate_deg"],
+            "hollow": sym["hollow"],
             "values": {el: val for el, val in zip(elem_list, norm_row)},
         })
 
