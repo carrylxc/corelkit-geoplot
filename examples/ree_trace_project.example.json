@@ -1,0 +1,35 @@
+{
+  "plot_type": "ree",
+  "project_name": "Sample_REE_Chondrite",
+  "file_path": "data/geochem.xlsx",
+  "sheet_name": "主微量",
+  "sample_col": "样品号",
+  "standard": "chondrite_sm89",
+  "output_dir": "outputs/REE",
+  "groups": [
+    {
+      "id": "this_study",
+      "label": "This study",
+      "match": { "row_min": 4, "row_max": 24 },
+      "symbol": "square_hollow",
+      "fill_hex": "#009E73",
+      "line_hex": "#009E73",
+      "line_mm": 0.18,
+      "outline_hex": "#332C2B",
+      "outline_mm": 0.10,
+      "z_order": 5
+    },
+    {
+      "id": "ore_porphyry",
+      "label": "Ore-forming porphyry",
+      "match": { "row_min": 51, "row_max": 70 },
+      "symbol": "circle_filled",
+      "fill_hex": "#D55E00",
+      "line_hex": "#D55E00",
+      "line_mm": 0.15,
+      "outline_hex": "#332C2B",
+      "outline_mm": 0.10,
+      "z_order": 3
+    }
+  ]
+}

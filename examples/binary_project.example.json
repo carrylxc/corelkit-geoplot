@@ -1,0 +1,55 @@
+{
+  "plot_type": "binary",
+  "project_name": "Figure6_Adakite",
+  "file_path": "data/geochem.xlsx",
+  "sheet_name": "主微量",
+  "sample_col": "样品号",
+  "output_dir": "outputs/Fig6",
+  "groups": [
+    {
+      "id": "pluton_square",
+      "label": "Pluton A (n = 6)",
+      "match": { "column": "岩体", "equals": "Pluton A" },
+      "symbol": "square_hollow",
+      "fill_hex": "#009E73",
+      "outline_hex": "#332C2B",
+      "outline_mm": 0.10,
+      "z_order": 5
+    },
+    {
+      "id": "pluton_diamond",
+      "label": "Pluton B (n = 15)",
+      "match": { "column": "岩体", "equals": "Pluton B" },
+      "symbol": "diamond_equilateral",
+      "fill_hex": "#009E73",
+      "outline_hex": "#332C2B",
+      "outline_mm": 0.10,
+      "z_order": 5
+    },
+    {
+      "id": "pluton_hex",
+      "label": "Pluton C (n = 12)",
+      "match": { "column": "岩体", "equals": "Pluton C" },
+      "symbol": "hexagon_flat_hollow",
+      "fill_hex": "#009E73",
+      "outline_hex": "#332C2B",
+      "outline_mm": 0.10,
+      "z_order": 5
+    },
+    {
+      "id": "literature_bg",
+      "label": "Literature background",
+      "match": { "default": true },
+      "symbol": "circle_filled",
+      "fill_hex": "#0072B2",
+      "outline_hex": "#332C2B",
+      "outline_mm": 0.10,
+      "z_order": 1
+    }
+  ],
+  "panels": [
+    { "id": "FigA", "x": "Y", "y": "Sr/Y", "x_label": "Y (ppm)", "y_label": "Sr/Y", "xmin": 0, "xmax": 60, "ymin": 0, "ymax": 100 },
+    { "id": "FigB", "x": "SiO2", "y": "Sr", "x_label": "SiO_2 (wt%)", "y_label": "Sr (ppm)", "xmin": 55, "xmax": 80, "ymin": 10, "ymax": 2000, "y_log": true },
+    { "id": "FigC", "x": "SiO2", "y": "Eu/Eu*", "x_label": "SiO_2 (wt%)", "y_label": "Eu/Eu^*", "xmin": 55, "xmax": 80, "ymin": 0, "ymax": 1.2 }
+  ]
+}

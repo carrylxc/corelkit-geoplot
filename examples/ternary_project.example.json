@@ -1,0 +1,54 @@
+{
+  "plot_type": "ternary",
+  "project_name": "AFM_and_ThNbHf",
+  "file_path": "data/geochem.xlsx",
+  "sheet_name": "主微量",
+  "sample_col": "样品号",
+  "output_dir": "outputs/Ternary",
+  "groups": [
+    {
+      "id": "this_study",
+      "label": "This study",
+      "match": { "row_min": 4, "row_max": 24 },
+      "symbol": "diamond_equilateral",
+      "fill_hex": "#009E73",
+      "outline_hex": "#332C2B",
+      "outline_mm": 0.10,
+      "z_order": 5
+    },
+    {
+      "id": "literature",
+      "label": "Literature",
+      "match": { "default": true },
+      "symbol": "circle_filled",
+      "fill_hex": "#0072B2",
+      "outline_hex": "#332C2B",
+      "outline_mm": 0.10,
+      "z_order": 1
+    }
+  ],
+  "panels": [
+    {
+      "id": "AFM",
+      "left": "Na2O+K2O",
+      "right": "MgO",
+      "top_bottom": "FeOT",
+      "left_label": "A (Na_2O + K_2O)",
+      "right_label": "M (MgO)",
+      "top_label": "F (FeO^T)",
+      "normalize_100": true,
+      "basemap": "TP002-A-M-F"
+    },
+    {
+      "id": "Th_Nb_Hf",
+      "left": "Th",
+      "right": "Nb/16",
+      "top_bottom": "Hf/3",
+      "left_label": "Th",
+      "right_label": "Nb/16",
+      "top_label": "Hf/3",
+      "normalize_100": true,
+      "basemap": "TP003-Th-Nb_16-Hf_3"
+    }
+  ]
+}

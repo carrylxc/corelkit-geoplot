@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "geoplot": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--directory",
+        "mcp_server",
+        "corelkit-geoplot-mcp"
+      ]
+    }
+  }
+}

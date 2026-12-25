@@ -1,0 +1,17 @@
+{
+  "name": "corelkit-geoplot",
+  "displayName": "CorelKit GeoPlot (Way-A)",
+  "version": "1.0.0",
+  "author": {
+    "name": "carrylxc",
+    "url": "https://github.com/carrylxc"
+  },
+  "homepage": "https://github.com/carrylxc/corelkit-geoplot",
+  "repository": "https://github.com/carrylxc/corelkit-geoplot",
+  "description": "Two-phase geochemistry plotting toolkit for CorelDRAW + CorelKit: generate native ANSI/CRLF CSVs for binary, ternary, REE, and trace spider plots, then refine user CorelKit drafts via isolated background COM with exact palette, 45-deg diamonds, Arial + native sub/superscripts, overlays, multi-panel assembly, and coordinate auditing.",
+  "suggestedPrompts": [
+    "帮我把这份地球化学 Excel 数据生成 CorelKit 二元图和稀土配分图投图 CSV 及投图清单",
+    "从我的配色方案 .cdr 中提取图例颜色和符号配置，并生成三元图 CSV",
+    "我已经用 CorelKit 投好草图 .cdr 了，请帮我完成配色矫正、菱形旋转45度、Arial与上下标排版、拼板和质检导出"
+  ]
+}
