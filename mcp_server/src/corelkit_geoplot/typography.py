@@ -33,6 +33,8 @@ _COMMON_CHEMICAL_SUBS = [
     (re.compile(r"\bH2O\b"), "H_2O"),
     (re.compile(r"\bCO2\b"), "CO_2"),
     (re.compile(r"\bSO3\b"), "SO_3"),
+    (re.compile(r"\bCr2O3\b"), "Cr_2O_3"),
+    (re.compile(r"\bfO2\b"), "fO_2"),
 ]
 
 
@@ -49,6 +51,8 @@ def auto_chemical_markup(text: str) -> str:
 def parse_rich_markup(text: str, auto_chem: bool = True) -> tuple[str, list[tuple[int, int, int]]]:
     """Parse `_` / `^` markup into (plain_text, [(start, end, cdr_position), ...])."""
     src = auto_chemical_markup(text) if auto_chem else text
+    # Normalize unbraced scientific exponents like 10^-1 or 10^-12 -> 10^{-1}
+    src = re.sub(r"\b10\^(-?\d+)\b", r"10^{\1}", src)
     plain_chars: list[str] = []
     runs: list[tuple[int, int, int]] = []
     i = 0

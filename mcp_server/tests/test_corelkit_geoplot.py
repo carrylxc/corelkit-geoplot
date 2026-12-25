@@ -62,6 +62,9 @@ def test_typography_parser() -> None:
 
     p4, r4 = parse_rich_markup("10^{-1}", auto_chem=False)
     assert p4 == "10-1" and r4 == [(2, 4, 2)], (p4, r4)
+
+    p5, r5 = parse_rich_markup("10^-2", auto_chem=False)
+    assert p5 == "10-2" and r5 == [(2, 4, 2)], (p5, r5)
     print("[PASS] typography markup parser")
 
 
